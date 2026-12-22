@@ -1,0 +1,15 @@
+#!/bin/sh
+# spare-quota's command line (the Codex adapter). Node 22.18 or newer runs the TypeScript as is.
+here=$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)
+# an app started from the Dock gets a bare PATH without Homebrew or a version manager: look there too
+node=$(command -v node 2>/dev/null)
+if [ -z "$node" ]; then
+  for candidate in /opt/homebrew/bin/node /usr/local/bin/node "$HOME/.volta/bin/node" "$HOME/.local/bin/node" "$HOME"/.nvm/versions/node/*/bin/node; do
+    if [ -x "$candidate" ]; then node=$candidate; break; fi
+  done
+fi
+if [ -z "$node" ]; then
+  echo "spare-quota: node not found. Install Node 22.18 or newer, or put it on the PATH Codex starts with." >&2
+  exit 127
+fi
+exec "$node" --no-warnings "$here/cli.ts" "$@"

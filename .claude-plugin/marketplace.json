@@ -1,0 +1,6 @@
+{
+  "name": "spare-quota",
+  "description": "spare-quota: background work that uses only the spare part of an expiring plan allowance.",
+  "owner": { "name": "Nick Woodhead" },
+  "plugins": [{ "name": "spare-quota", "source": "./" }]
+}

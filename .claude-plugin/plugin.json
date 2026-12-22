@@ -1,0 +1,39 @@
+{
+  "name": "spare-quota",
+  "version": "0.1.0",
+  "description": "Lets background work use only the spare part of an expiring plan allowance: what your weekly limit is forecast to leave unused, less a 10% margin, so your own work keeps what your pace needs.",
+  "author": { "name": "Nick Woodhead", "url": "https://github.com/naw103" },
+  "homepage": "https://github.com/naw103/spare-quota",
+  "repository": "https://github.com/naw103/spare-quota",
+  "license": "MIT",
+  "keywords": ["usage", "quota", "rate limits", "background", "goal", "routines", "mod"],
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "showHint": {
+      "type": "boolean",
+      "title": "Show the spare budget line",
+      "description": "Show one line above the prompt, and a label in the footer, while 10% or more of your weekly limit is forecast to go unused.",
+      "default": true
+    },
+    "spread": {
+      "type": "boolean",
+      "title": "Even pace",
+      "description": "Pace a run's spare evenly over the time left before the last 5 hours of the week, so it never takes it all at once. An account that reports a 5 hour limit gets an even share per 5 hour window instead.",
+      "default": true
+    },
+    "stopAt": {
+      "type": "number",
+      "title": "Stop line (%)",
+      "description": "In the last 5 hours before the weekly reset, background work may use the weekly limit and the 5 hour window up to this %, so none of the week is lost (90 to 100). A step can run slightly past the line: if paid extra usage is on, 100 risks paying for that overshoot.",
+      "default": 99,
+      "min": 90,
+      "max": 100
+    },
+    "renewWeekly": {
+      "type": "boolean",
+      "title": "Renew each week",
+      "description": "At the weekly reset, a spare run renews for the new week with a new cap, until the session is turned off. Off: a run ends at the reset.",
+      "default": true
+    }
+  }
+}
