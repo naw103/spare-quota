@@ -4,4 +4,4 @@
  * and a session running an older build than that stops writing shared figures (see the
  * Claude adapter), so code left running from before a fix can't undo it.
  */
-export const CODE_VERSION = 14
+export const CODE_VERSION = 15

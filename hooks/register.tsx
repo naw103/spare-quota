@@ -188,8 +188,11 @@ const ACCOUNT_KEYS = ['limits', 'run', 'pace'] as const
 // none followed before, and more than one account known), so the shared figures are a guess.
 async function accountOf($: EngineInterface, own: Limit[] | undefined, now: number): Promise<{ id: string; isUnsure: boolean }> {
   const stored = (await storeGet($, 'accounts')) as AccountSeen[] | undefined
-  // figures of a week that has since reset (no reply since) tell no account: its next week may be read already
-  const reset = own?.length ? weeklyResetOf(own) : undefined
+  // figures of a week that has since reset (no reply since) tell no account: its next week may
+  // be read already. Only the weeks still running tell it (a model's week beside a general week
+  // that has just reset, say)
+  const live = (own ?? []).filter(l => l.resetsAt === undefined || !(Date.parse(l.resetsAt) <= now))
+  const reset = live.length ? weeklyResetOf(live) : undefined
   const resetsAt = reset !== undefined && reset > now ? reset : undefined
   if (resetsAt === undefined) {
     const followed = ownAccount ?? (await read($, session))?.account
@@ -200,8 +203,8 @@ async function accountOf($: EngineInterface, own: Limit[] | undefined, now: numb
   }
   // a reading without the general week (only a model's week, say) is told by the weekly
   // limits it does name: an account whose stored figures hold the same limit in the same window
-  if (!own!.some(l => l.kind === 'seven_day')) {
-    const known = await accountNaming($, stored, own!)
+  if (!live.some(l => l.kind === 'seven_day')) {
+    const known = await accountNaming($, stored, live)
     if (known !== undefined) {
       ownAccount = known
       return { id: known, isUnsure: false }
@@ -211,7 +214,7 @@ async function accountOf($: EngineInterface, own: Limit[] | undefined, now: numb
   if (found.isNew) {
     // the general week first seen for an account known so far by a model's week alone: the
     // same account, its reset now the general week's (see `weeklyResetOf`)
-    const known = await accountNaming($, stored, own!, now)
+    const known = await accountNaming($, stored, live, now)
     if (known !== undefined) {
       const list = (Array.isArray(stored) ? stored : []).filter(a => a.id !== known)
       found = { id: known, isNew: false, accounts: [...list, { id: known, resetsAt, seenAt: now }] }
@@ -569,18 +572,6 @@ async function evaluateNow(
   // it, and a pending opt-in waits for them rather than bind to a guessed account's run
   // Its own 5 hour window still holds it meanwhile, as it would any run.
   if (ctx.isUnsure && s.status === 'pending' && s.renewFrom === undefined) {
-    // a week still running in its own figures (a model's week, say) is judged now, by those
-    // figures alone, as a start would be: past the limit asked for, or with no spare, it ends
-    if (ctx.hasOwn && ctx.a.weekly.length > 0) {
-      const probe = openRun(ctx.a, undefined, ctx.now, settings, 'probe', { limit: s.limit, command: `/${COMMAND}` })
-      if ('refuse' in probe) {
-        const ended: SpareSession = { ...s, status: 'ended', reason: 'weekly' }
-        $.ui.log(`No spare run: ${probe.refuse}`)
-        await setSession($, ended)
-        await drawView($, settings, ctx, ended)
-        return 'ended'
-      }
-    }
     const short = ctx.hasOwn || s.shortHold ? ctx.a.short : undefined
     const isFull = short !== undefined && Number.isFinite(short.resetsAt) && short.resetsAt > ctx.now && short.percentUsed >= FIVE_HOUR_CEILING
     if (isFull) {

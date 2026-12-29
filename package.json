@@ -1,6 +1,6 @@
 {
   "name": "spare-quota",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lets background work use only the spare part of an expiring plan allowance.",
   "license": "MIT",
   "author": "Nick Woodhead",

@@ -1,6 +1,6 @@
 {
   "name": "spare-quota",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lets background work use only the spare part of an expiring plan allowance: what your weekly limit is forecast to leave unused, less a 10% margin, so your own work keeps what your pace needs.",
   "author": { "name": "Nick Woodhead", "url": "https://github.com/naw103" },
   "homepage": "https://github.com/naw103/spare-quota",

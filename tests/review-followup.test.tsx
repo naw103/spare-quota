@@ -4,7 +4,8 @@
 // a reply with no plan limits while several accounts are known, and (U2 to U6) a pending goal
 // whose account is not known yet, a start with no plan limits, and off then start at once;
 // (V1 to V5) expired and resetless weeks that tell no account, and a 5 hour hold kept until it resets;
-// (W1, W2) such a session's figures never write another account's pace, and its own running week judges it.
+// (W1, W2) such a session's figures never write another account's pace, and its own running week judges it;
+// (X1, X2) a model's week still running tells the account beside a general week that has reset.
 import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import type { On, SessionRateLimit, SessionUsage } from 'claude-code'
@@ -603,4 +604,68 @@ test('W2 • an expired general week cannot hide an active model stop', opts, as
   if (!w.aborts.length) await step($, 'bg', 2)
   expect({ aborts: w.aborts, session: w.readStored!('optIn:session-a') })
     .toMatchObject({ aborts: ['bg'] })
+})
+
+const model = { ...weekly(61, NOW + 55 * HOUR), kind: 'seven_day_opus' }
+const expired = weekly(10, NOW - HOUR)
+
+async function checkPace($: Engine, on: On, otherTypical: number) {
+  const store = {
+    ...multi(),
+    pace: {
+      finals: { seven_day_opus: [otherTypical] },
+      windows: { seven_day_opus: { resetsAt: NOW - 12 * HOUR, peak: otherTypical } },
+    },
+    'pace@acct2': {
+      finals: { seven_day_opus: [50] },
+      windows: { seven_day_opus: { resetsAt: NOW + 55 * HOUR, peak: 61 } },
+    },
+    'limits@acct2': { at: NOW - 2 * MIN, limits: [weekly(62, other), model] },
+  }
+  const w = world(on, [], { isStoreSlow: true, store })
+  await start($)
+  await spare($, 'start check docs')
+  await w.clock.advance(0)
+  await $.turn.start({ text: '', turnId: 'bg' })
+  w.limits = [expired, model]
+  await step($, 'bg', 1)
+  if (!w.aborts.length) {
+    w.limits = [weekly(62, other), model]
+    await step($, 'bg', 2)
+  }
+  const session = (w.readStored!('optIn:session-a') as { session?: { status?: string; account?: string } })?.session
+  expect({ aborts: w.aborts, status: session?.status, account: session?.account, refusal: w.logs.find(t => t.startsWith('No spare run:')) })
+    .toEqual({ aborts: [], status: 'running', account: 'acct2', refusal: undefined })
+}
+
+test('X1 • another account’s past weeks cannot end a fresh goal before the general week arrives', opts, async ($, on) => {
+  await checkPace($, on, 100)
+})
+
+test('Control • same model and general week with ordinary history on the unrelated account', opts, async ($, on) => {
+  await checkPace($, on, 50)
+})
+
+async function typedCrossing($: Engine, on: On, staleGeneral: boolean) {
+  const initial = { ...model, percentUsed: 59 }
+  const w = world(on, staleGeneral ? [expired, initial] : [initial], { isStoreSlow: true, store: multi() })
+  await start($)
+  await spare($, 'start up to 60%')
+  await w.clock.advance(0)
+  const prompt = await typed($, 'my question')
+  expect(prompt.drop).toBeUndefined()
+  await $.turn.start({ text: 'my question', turnId: 'own' })
+  await step($, 'own', 0)
+  expect(w.aborts).toEqual([])
+  w.limits = staleGeneral ? [expired, model] : [model]
+  await step($, 'own', 1)
+  expect(w.aborts).toEqual([])
+}
+
+test('X2 • typing past the requested limit is still allowed alongside an expired general week', opts, async ($, on) => {
+  await typedCrossing($, on, true)
+})
+
+test('Control • the same personal turn with only the active model week', opts, async ($, on) => {
+  await typedCrossing($, on, false)
 })

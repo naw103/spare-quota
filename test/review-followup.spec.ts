@@ -444,3 +444,14 @@ test('W3 • concurrent personal usage followed by a credit must not become back
     merged: { base: merged.base, spent: merged.spent, currentRun: runSpent(merged) },
   }))
 })
+
+test('Control • only the other account’s history pushes the model below 10% spare', async () => {
+  const { assess } = await import('../core/index.ts')
+  const limits = [{ kind: 'seven_day_opus', percentUsed: 61, resetsAt: new Date(now + 55 * HOUR).toISOString() }]
+  const own = assess(limits, now, { seven_day_opus: { typical: 50, skip: 0 } })
+  const other = assess(limits, now, { seven_day_opus: { typical: 100, skip: 0 } })
+  assert.equal(own.hasSpare, true)
+  assert.equal(other.hasSpare, false)
+  assert.equal(Math.floor(own.lead!.unused), 12)
+  assert.equal(Math.floor(other.lead!.unused), 8)
+})
